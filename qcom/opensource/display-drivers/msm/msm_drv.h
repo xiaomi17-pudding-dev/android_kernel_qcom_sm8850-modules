@@ -1406,6 +1406,20 @@ struct msm_drm_private {
 	struct msm_drm_hfi_private *hfi_priv;
 };
 
+/*
+ * Since Linux 6.16 bridges are refcounted and drm_bridge_attach() takes a
+ * reference. The msm bridges are allocated and freed by their owner (kzalloc'ed
+ * or embedded), so start them with the owner's reference and no container: the
+ * core never frees them.
+ */
+static inline void msm_drm_bridge_init_ref(struct drm_bridge *bridge)
+{
+#if (LINUX_VERSION_CODE >= KERNEL_VERSION(6, 16, 0))
+	kref_init(&bridge->refcount);
+	bridge->container = NULL;
+#endif
+}
+
 static inline struct mutex *msm_struct_mutex(struct drm_device *dev)
 {
 	struct msm_drm_private *priv = dev->dev_private;
