@@ -7424,9 +7424,9 @@ static void _sde_encoder_delay_kickoff_processing(struct sde_encoder_virt *sde_e
 	snprintf(atrace_buf, sizeof(atrace_buf), "schedule_timeout_%llu", ept);
 	SDE_ATRACE_BEGIN(atrace_buf);
 #ifdef MI_DISPLAY_MODIFY
-	usleep_range((timeout_us - 500), timeout_us);
+	usleep_range(timeout_us - min_t(u64, timeout_us, 500), timeout_us);
 #else
-	usleep_range((timeout_us - USEC_PER_MSEC), timeout_us);
+	usleep_range(timeout_us - min_t(u64, timeout_us, USEC_PER_MSEC), timeout_us);
 #endif
 	SDE_ATRACE_END(atrace_buf);
 
