@@ -8,6 +8,7 @@
 #include <linux/component.h>
 #include <linux/debugfs.h>
 #include <linux/iommu.h>
+#include <linux/qcom-iommu-util.h>
 #include <linux/version.h>
 #if (LINUX_VERSION_CODE < KERNEL_VERSION(5, 16, 0))
 #include <linux/dma-iommu.h>
@@ -582,8 +583,14 @@ static int msm_vidc_setup_context_bank(struct msm_vidc_core *core,
 	dma_set_max_seg_size(dev, (unsigned int)DMA_BIT_MASK(32));
 	dma_set_seg_boundary(dev, (unsigned long)DMA_BIT_MASK(64));
 
+#if (LINUX_VERSION_CODE >= KERNEL_VERSION(6, 18, 0))
+	/* 6.18: iommu_set_fault_handler() refuses DMA domains */
+	qcom_iommu_set_fault_handler(cb->domain,
+		msm_vidc_smmu_fault_handler, (void *)core);
+#else
 	iommu_set_fault_handler(cb->domain,
 		msm_vidc_smmu_fault_handler, (void *)core);
+#endif
 
 	d_vpr_h(
 		"%s: name %s addr start %x size %x secure %d dma_coherant %d "
@@ -853,7 +860,12 @@ static int msm_vidc_probe_without_context_bank(struct platform_device *pdev,
 				__func__, dev_name(cb->dev));
 			return -EIO;
 		}
+#if (LINUX_VERSION_CODE >= KERNEL_VERSION(6, 18, 0))
+		qcom_iommu_set_fault_handler(cb->domain, msm_vidc_smmu_fault_handler,
+					     (void *)core);
+#else
 		iommu_set_fault_handler(cb->domain, msm_vidc_smmu_fault_handler, (void *)core);
+#endif
 	}
 
 	dma_set_mask_and_coherent(&pdev->dev, DMA_MASK);

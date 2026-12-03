@@ -5,6 +5,7 @@
  */
 
 #include <linux/iommu.h>
+#include <linux/qcom-iommu-util.h>
 #include <linux/of.h>
 #include <linux/slab.h>
 #include <linux/sort.h>
@@ -1330,8 +1331,14 @@ static int msm_cvp_populate_context_bank(struct device *dev,
 		goto err_setup_cb;
 	}
 
+#if (LINUX_VERSION_CODE >= KERNEL_VERSION(6, 18, 0))
+	/* 6.18: iommu_set_fault_handler() refuses DMA domains */
+	qcom_iommu_set_fault_handler(cb->domain,
+		msm_cvp_smmu_fault_handler, (void *)core);
+#else
 	iommu_set_fault_handler(cb->domain,
 		msm_cvp_smmu_fault_handler, (void *)core);
+#endif
 
 	return 0;
 
