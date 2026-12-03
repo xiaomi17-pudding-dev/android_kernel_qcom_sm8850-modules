@@ -1692,8 +1692,15 @@ static int sde_connector_check_update_vhm_cmd(struct drm_connector *connector)
 	}
 
 	if (cmd_bit_mask) {
+		/*
+		 * The timing engine of the power-on frame only starts after
+		 * DSI_CMD_SET_ESYNC_POST_ON, which waits for this command, so
+		 * it cannot wait for the peripheral flush of that frame.
+		 */
+		bool periph_flush = !sde_crtc_is_power_on_frame(connector->state->crtc);
+
 		mutex_lock(&c_conn->bl_vrr.bl_lock);
-		rc = sde_connector_update_cmd(connector, cmd_bit_mask, true);
+		rc = sde_connector_update_cmd(connector, cmd_bit_mask, periph_flush);
 		if (sde_enc)
 			sde_enc->vrr_info.vhm_cmd_in_progress = SDE_CMD_SCHEDULED;
 		mutex_unlock(&c_conn->bl_vrr.bl_lock);
